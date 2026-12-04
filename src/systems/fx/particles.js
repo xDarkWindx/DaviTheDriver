@@ -102,13 +102,14 @@ export class SkidMarks {
     this.THREE = THREE; this.max = max; this.head = 0; this.n = 0;
     const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
     const mat = new THREE.MeshBasicMaterial({ color: 0x121212, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-    if (opts.soft && typeof document !== 'undefined') { // HD: borda esfumada e borracha irregular ao longo da marca
+    if (opts.soft && typeof document !== 'undefined') { // HD: borda esfumada e borracha irregular ao longo da marca (alphaMap: canal G)
       const c = document.createElement('canvas'); c.width = 32; c.height = 64; const g = c.getContext('2d');
+      g.fillStyle = '#000000'; g.fillRect(0, 0, 32, 64);
       for (let y = 0; y < 64; y++) for (let x = 0; x < 32; x++) {
         const u = Math.abs(x / 31 - 0.5) * 2, a = (1 - u * u) * (0.75 + 0.25 * Math.sin(y * 0.9 + x * 0.3) * Math.sin(y * 0.37));
         g.fillStyle = `rgba(255,255,255,${Math.max(0, a).toFixed(3)})`; g.fillRect(x, y, 1, 1);
       }
-      mat.alphaMap = new THREE.CanvasTexture(c); mat.alphaMap.wrapT = THREE.RepeatWrapping; mat.opacity = 0.6;
+      mat.alphaMap = new THREE.CanvasTexture(c); mat.alphaMap.colorSpace = THREE.NoColorSpace; mat.alphaMap.wrapT = THREE.RepeatWrapping; mat.opacity = 0.6;
     }
     this.mesh = new THREE.InstancedMesh(geo, mat, max);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);

@@ -124,7 +124,7 @@ ${opts.wind ? 'attribute float wind; uniform float uTime; uniform float uWind;' 
   {
     vec3 isc = vec3( length( instanceMatrix[ 0 ].xyz ), length( instanceMatrix[ 1 ].xyz ), length( instanceMatrix[ 2 ].xyz ) );
     vec2 fuv;
-    if ( abs( normal.y ) > 0.5 ) fuv = vec2( 0.02 * ${tw}, 0.02 * ${th} );
+    if ( abs( normal.y ) > 0.5 ) fuv = vec2( 0.02 * ${tw}, 0.98 * ${th} );
     else if ( abs( normal.x ) > 0.5 ) fuv = vec2( ( position.z + 0.5 ) * isc.z, position.y * isc.y );
     else fuv = vec2( ( position.x + 0.5 ) * isc.x, position.y * isc.y );
     vMapUv = fuv / vec2( ${tw}, ${th} );

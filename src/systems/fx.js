@@ -89,6 +89,7 @@ function emitDrive(dt) {
   const lat = Math.abs(-sp.vx * ch + sp.vz * sh);          // velocidade lateral (m/s)
   const skidding = kmh > 8 && (lat > 2.4 || (sp.handbrake && kmh > 14)) && !sp.offroad;
   const hardBrake = kmh > 55 && sp.brake > 0.85 && !sp.offroad;
+  const py = pm.position.y || 0;
   // marcas + fumaça de pneu
   if (skidding || hardBrake) {
     const rate = (skidding ? 38 : 14) * S.rate;
@@ -100,11 +101,11 @@ function emitDrive(dt) {
       if (S.skidAcc[s] >= 0.9) {
         const len = Math.min(S.skidAcc[s] + 0.15, 6), d2 = skidding ? dir : h;
         S.skidAcc[s] = 0;
-        S.skids.add(_w.x - Math.sin(d2) * len * 0.5, 0.1, _w.z - Math.cos(d2) * len * 0.5, d2, 0.24, len);   // segmento cobre o trecho percorrido
+        S.skids.add(_w.x - Math.sin(d2) * len * 0.5, py + 0.095, _w.z - Math.cos(d2) * len * 0.5, d2, 0.24, len);   // segmento cobre o trecho percorrido
       }
       while (S.smokeAcc >= 1) {
         S.smokeAcc -= 1;
-        S.parts.spawn(_w.x + rnd(-0.2, 0.2), 0.2, _w.z + rnd(-0.2, 0.2), sp.vx * 0.15 + rnd(-0.5, 0.5), rnd(0.5, 1.1), sp.vz * 0.15 + rnd(-0.5, 0.5),
+        S.parts.spawn(_w.x + rnd(-0.2, 0.2), py + 0.2, _w.z + rnd(-0.2, 0.2), sp.vx * 0.15 + rnd(-0.5, 0.5), rnd(0.5, 1.1), sp.vz * 0.15 + rnd(-0.5, 0.5),
           rnd(0.7, 1.2), 0.5, 2.2, 0.86, 0.86, 0.88, skidding ? 0.38 : 0.22, 1.2, -0.2);
       }
     }
@@ -115,7 +116,7 @@ function emitDrive(dt) {
     while (S.dustAcc >= 1) {
       S.dustAcc -= 1;
       wheelPos(pm, v, Math.random() < 0.5 ? -1 : 1, _w);
-      S.parts.spawn(_w.x + rnd(-0.2, 0.2), rnd(0.1, 0.3), _w.z + rnd(-0.2, 0.2),
+      S.parts.spawn(_w.x + rnd(-0.2, 0.2), py + rnd(0.1, 0.3), _w.z + rnd(-0.2, 0.2),
         -sp.vx * 0.12 + rnd(-0.9, 0.9), rnd(0.3, 1.0), -sp.vz * 0.12 + rnd(-0.9, 0.9),
         rnd(1.0, 1.8), 1.1, 4.6 + kmh * 0.03, 0.72, 0.38, 0.22, 0.9, 1.6, 0);
     }
@@ -126,7 +127,7 @@ function emitDrive(dt) {
     S.puffCool = 0.8;
     const sgn = spd >= 0 ? -1 : 1;
     const bx = pm.position.x + sh * v.length * 0.5 * sgn, bz = pm.position.z + ch * v.length * 0.5 * sgn;
-    for (let i = 0; i < 6; i++) S.parts.spawn(bx + rnd(-0.3, 0.3), rnd(0.3, 0.6), bz + rnd(-0.3, 0.3), sh * sgn * rnd(1, 3) + rnd(-0.6, 0.6), rnd(0.2, 0.8), ch * sgn * rnd(1, 3) + rnd(-0.6, 0.6),
+    for (let i = 0; i < 6; i++) S.parts.spawn(bx + rnd(-0.3, 0.3), py + rnd(0.3, 0.6), bz + rnd(-0.3, 0.3), sh * sgn * rnd(1, 3) + rnd(-0.6, 0.6), rnd(0.2, 0.8), ch * sgn * rnd(1, 3) + rnd(-0.6, 0.6),
       rnd(0.4, 0.7), 0.3, 1.1, 0.88, 0.93, 1, 0.32, 3, 0);
   }
   S.prevThrottle = sp.throttle; S.prevTurbo = sp.turbo;

@@ -46,13 +46,18 @@ export class Synth {
     if (!this.canPlay(o.prio ?? 1)) return null;
     const ac = this.ac, osc = ac.createOscillator(), g = ac.createGain();
     if (type === 'pulse25') osc.setPeriodicWave(this.pulse25); else if (type === 'pulse12') osc.setPeriodicWave(this.pulse12); else osc.type = type;
-    osc.frequency.setValueAtTime(f0, t0);
-    if (f1 && f1 !== f0) osc.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+    const att = Math.max(0.001, o.attack ?? 0.004);
+    dur = Math.max(att + 0.005, dur || 0.01);
+    vol = Math.max(0.0001, vol || 0.0001);
+    osc.frequency.setValueAtTime(Math.max(1, f0), t0);
+    if (f1 && f1 !== f0) osc.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t0 + dur);
     if (o.detune) osc.detune.value = o.detune;
-    const att = o.attack ?? 0.004;
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.linearRampToValueAtTime(vol, t0 + att);
-    if (o.sustain) { g.gain.setValueAtTime(vol, t0 + dur - (o.release ?? 0.05)); }
+    if (o.sustain) {
+      const susT = Math.max(t0 + att, Math.min(t0 + dur - 0.002, t0 + dur - (o.release ?? 0.05)));
+      g.gain.setValueAtTime(vol, susT);
+    }
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     let node = g; const cleanup = [g];
     osc.connect(g);
@@ -73,12 +78,17 @@ export class Synth {
     const ac = this.ac, src = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter();
     src.buffer = o.brown ? this.brownBuf : this.noiseBuf; src.loop = true;
     src.loopStart = 0; src.loopEnd = 2;
+    const att = Math.max(0.001, o.attack ?? 0.003);
+    dur = Math.max(att + 0.005, dur || 0.01);
+    vol = Math.max(0.0001, vol || 0.0001);
     f.type = o.filter || 'lowpass'; f.Q.value = o.q || 0.7;
-    f.frequency.setValueAtTime(o.f0 || 1500, t0);
-    if (o.f1) f.frequency.exponentialRampToValueAtTime(o.f1, t0 + dur);
-    const att = o.attack ?? 0.003;
+    f.frequency.setValueAtTime(Math.max(20, o.f0 || 1500), t0);
+    if (o.f1) f.frequency.exponentialRampToValueAtTime(Math.max(20, o.f1), t0 + dur);
     g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + att);
-    if (o.hold) g.gain.setValueAtTime(vol, t0 + o.hold);
+    if (o.hold) {
+      const holdT = Math.max(t0 + att, Math.min(t0 + dur - 0.002, t0 + o.hold));
+      g.gain.setValueAtTime(vol, holdT);
+    }
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     src.connect(f); f.connect(g);
     let node = g; const cleanup = [f, g];

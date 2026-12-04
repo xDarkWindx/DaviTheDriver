@@ -758,7 +758,7 @@ export class RoadNetwork {
    */
   roadInfoAt(x, z, out) {
     out.onRoad = false; out.inJunction = false; out.nodeId = null; out.segId = null; out.name = ''; out.limitKmh = 0;
-    out.lateral = 0; out.segDist = Infinity;
+    out.lateral = 0; out.segDist = Infinity; out.layer = 0;
     const g = this._segGrid;
     const l = g.cellAt(x, z);
     let bestD = Infinity;
@@ -775,9 +775,9 @@ export class RoadNetwork {
         const d = Math.sqrt(r.d2);
         if (inside && (!out.onRoad || d < bestD)) {
           out.onRoad = true; bestD = d;
-          out.segId = seg.id; out.name = seg.name; out.limitKmh = seg.limitKmh; out.lateral = lat; out.segDist = d;
+          out.segId = seg.id; out.name = seg.name; out.limitKmh = seg.limitKmh; out.lateral = lat; out.segDist = d; out.layer = seg.layer || 0;
         } else if (!out.onRoad && d < out.segDist) {
-          out.segDist = d; out.segId = seg.id; out.name = seg.name; out.limitKmh = seg.limitKmh; out.lateral = lat;
+          out.segDist = d; out.segId = seg.id; out.name = seg.name; out.limitKmh = seg.limitKmh; out.lateral = lat; out.layer = seg.layer || 0;
         }
       }
     }
@@ -891,7 +891,8 @@ export class RoadNetwork {
       const nx = lu.next;
       for (let k = 0; k < nx.length; k++) {
         const v = nx[k], lv = this.lanes[v];
-        const w = lv.length / (lv.limitKmh / 3.6) + (lv.signal ? 7 : 0) + (lv.turn === 'uturn' ? 15 : 0) + (this.laneExtraCost ? this.laneExtraCost[v] : 0);
+        const busPen = lv.kind === 'bus' ? 6 : 0; // GPS evita faixa exclusiva de ônibus quando há faixa normal paralela
+        const w = lv.length / (lv.limitKmh / 3.6) + (lv.signal ? 7 : 0) + (lv.turn === 'uturn' ? 15 : 0) + busPen + (this.laneExtraCost ? this.laneExtraCost[v] : 0);
         if (du + w < dist[v]) { dist[v] = du + w; prev[v] = u; heap.push(dist[v], v); }
       }
       // troca de faixa (faixas paralelas adjacentes): custo fixo de 2 s
@@ -900,7 +901,8 @@ export class RoadNetwork {
         for (let k = 0; k < sib.length; k++) {
           const v = sib[k];
           if (v === u || Math.abs(this.lanes[v].index - lu.index) !== 1) continue;
-          if (du + 2 < dist[v]) { dist[v] = du + 2; prev[v] = u; heap.push(dist[v], v); }
+          const lcCost = this.lanes[v].kind === 'bus' ? 6 : 2;
+          if (du + lcCost < dist[v]) { dist[v] = du + lcCost; prev[v] = u; heap.push(dist[v], v); }
         }
       }
     }

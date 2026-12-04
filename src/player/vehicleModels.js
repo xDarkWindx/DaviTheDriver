@@ -63,6 +63,7 @@ class PartBuilder {
     if (g !== geom) g.dispose();
     return this;
   }
+  addOwn(geom, ...args) { this.add(geom, ...args); geom.dispose(); return this; }
   box(w, h, d, color, x, y, z, ry = 0, rx = 0, rz = 0, paint = 0) { return this.add(BOX, color, x, y, z, rx, ry, rz, w, h, d, paint); }
   /** Caixa chanfrada (octógono em seção) — cantos "arredondados" baratos. */
   cbox(w, h, d, color, x, y, z, ry = 0, rx = 0, rz = 0, paint = 0) { return this.add(CBOX, color, x, y, z, rx, ry, rz, w, h, d, paint); }
@@ -267,7 +268,7 @@ function kwidBody(b, v, g) {
   // ---- frente: grade preta larga ligando os filetes de DRL no alto; faróis mais abaixo em nichos pretos
   b.cbox(W - 0.46, 0.17, 0.05, K.BLACK, 0, 0.74, zF - 0.035);
   for (let i = 0; i < 3; i++) b.box(W - 0.56, 0.012, 0.02, 0x2c2e31, 0, 0.69 + i * 0.045, zF - 0.008);
-  b.add(new THREE.OctahedronGeometry(0.06, 0), K.CHROME, 0, 0.76, zF - 0.005, 0, 0, 0, 1, 1.1, 0.3); // losango Renault
+  b.addOwn(new THREE.OctahedronGeometry(0.06, 0), K.CHROME, 0, 0.76, zF - 0.005, 0, 0, 0, 1, 1.1, 0.3); // losango Renault
   for (const s of [-1, 1]) {
     b.box(0.36, 0.035, 0.03, K.DRL, s * (hw - 0.27), 0.835, zF - 0.035, s * 0.12);       // filete de luz diurna (alto)
     b.box(0.38, 0.05, 0.03, K.BLACK, s * (hw - 0.27), 0.80, zF - 0.045, s * 0.12);
@@ -293,7 +294,7 @@ function kwidBody(b, v, g) {
     b.box(0.03, 0.15, 0.20, K.RED2, s * (hw - 0.01), 0.99, zR + 0.13);
   }
   b.box(0.42, 0.14, 0.02, K.PLATE, 0, 0.66, zR - 0.006); b.box(0.42, 0.028, 0.022, K.BLUE, 0, 0.72, zR - 0.007);
-  b.add(new THREE.OctahedronGeometry(0.05, 0), K.CHROME, 0, 0.90, zR - 0.004, 0, 0, 0, 1, 1.1, 0.3);
+  b.addOwn(new THREE.OctahedronGeometry(0.05, 0), K.CHROME, 0, 0.90, zR - 0.004, 0, 0, 0, 1, 1.1, 0.3);
   b.box(0.20, 0.03, 0.01, K.CHROME, 0, 0.82, zR - 0.004);                                // "KWID"
   b.cbox(W - 0.40, 0.04, 0.16, K.WHITE, 0, H + 0.005, zRW + 0.02, 0, 0.12);              // pequeno aerofólio sobre o vidro
   b.box(0.30, 0.02, 0.02, 0xb81a20, 0, H - 0.03, zRW - 0.07);                           // brake light alto
@@ -441,7 +442,11 @@ export function buildVehicleModel(vehicle, quality, blobTexture) {
   M.body(b, vehicle, g);
   const castShadow = quality.shadows === 'shadowmap';
   let bodyGeo = b.build(), glassGeo = g.build();
-  if (LOD > 1) { bodyGeo = toCreasedNormals(bodyGeo, CREASE); glassGeo = toCreasedNormals(glassGeo, CREASE); }
+  if (LOD > 1) {
+    const bg = toCreasedNormals(bodyGeo, CREASE), gg = toCreasedNormals(glassGeo, CREASE);
+    bodyGeo.dispose(); glassGeo.dispose();
+    bodyGeo = bg; glassGeo = gg;
+  }
   if (hd) applySurface(bodyGeo, { body: M.surface, def: 'plastic' });
   const bodyMesh = new THREE.Mesh(bodyGeo, hd ? hdVehicleMaterial()
     : makeVehicleMaterial({ shininess: vehicle.model === 'cactus' ? 55 : 30, specular: vehicle.model === 'cactus' ? 0x5a5a5a : 0x2e2e2e }));
@@ -461,7 +466,7 @@ export function buildVehicleModel(vehicle, quality, blobTexture) {
     { x: -tx, z: vehicle.wheelbase / 2, front: true, side: -1 }, { x: tx, z: vehicle.wheelbase / 2, front: true, side: 1 },
     { x: -tx, z: -vehicle.wheelbase / 2, front: false, side: -1 }, { x: tx, z: -vehicle.wheelbase / 2, front: false, side: 1 },
   ];
-  // luzes de freio e ré (malhas separadas, sem iluminação)
+  // luzes de freio e ré (malhas separadas, sem iluminação; visibilidade controlada pelo player.js)
   const lamp = (list, color) => {
     const lb = new PartBuilder();
     for (const [, y, dz, w, h] of list) for (const s of [-1, 1]) lb.cbox(w + 0.02, h + 0.02, 0.03, color, s * (vehicle.width / 2 - M.brakeInset), y, -vehicle.length / 2 + dz - 0.012);
@@ -469,33 +474,22 @@ export function buildVehicleModel(vehicle, quality, blobTexture) {
     return mesh;
   };
   const brake = lamp(M.brake, 0xff2020); brake.visible = false; brake.name = 'brake';
-  const reverse = lamp(M.reverse, 0xffffff); reverse.name = 'reverse';
+  const reverse = lamp(M.reverse, 0xffffff); reverse.visible = false; reverse.name = 'reverse';
   if (hd) { brake.material.color.setScalar(5); reverse.material.color.setScalar(2.5); } // HDR: acendem o bloom
-  // ré: detecta movimento para trás no próprio render (sem depender de estado externo)
-  reverse.material.transparent = true; reverse.material.opacity = 0;
-  let px = NaN, pz = NaN, lit = 0;
-  reverse.onBeforeRender = () => {
-    root.getWorldPosition(_o);
-    if (px === px) {
-      const h = root.rotation.y, mv = (_o.x - px) * Math.sin(h) + (_o.z - pz) * Math.cos(h);
-      lit = mv < -0.004 ? 1 : mv > 0.004 ? 0 : lit;
-    }
-    px = _o.x; pz = _o.z;
-    reverse.material.opacity = lit;
-  };
   reverse.renderOrder = 3;
   body.add(brake, reverse);
-  // sombra blob (alternativa ao shadow map)
+  // sombra blob (alternativa ao shadow map / oclusão de contato)
   let shadow = null;
   if (quality.shadows !== 'none') {
     const sg = new THREE.PlaneGeometry(vehicle.width * 1.75, vehicle.length * 1.32); sg.rotateX(-Math.PI / 2);
-    shadow = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: blobTexture, transparent: true, opacity: 0.6, depthWrite: false }));
-    shadow.position.set(0.1, 0.1, 0.1); shadow.renderOrder = 2; shadow.name = 'shadow';
+    shadow = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: blobTexture, transparent: true, opacity: 0.55, depthWrite: false }));
+    shadow.position.set(0.08, 0.095, 0.08); shadow.renderOrder = 2; shadow.name = 'shadow';
     // com shadow map ativo vira só "oclusão de contato" fraca; se o ajuste automático desligar a sombra, volta a blob
-    shadow.onBeforeRender = () => { shadow.material.opacity = LIVE_SHADOW.map ? 0.3 : 0.6; };
+    shadow.onBeforeRender = () => { shadow.material.opacity = LIVE_SHADOW.map ? 0.34 : 0.58; };
     root.add(shadow);
   }
   // HD, fim de tarde: cones de farol falsos no asfalto (decal aditivo; sem luz real)
+  let headlights = null;
   if (hd && quality.headlightDecals) {
     const hg = new THREE.PlaneGeometry(1, 1); hg.rotateX(-Math.PI / 2); hg.translate(0, 0, -0.5); hg.rotateY(Math.PI); // origem no farol, abre para +Z
     const hm = new THREE.MeshBasicMaterial({ map: headlightTex(), color: 0xffe2b0, transparent: true, opacity: 0.36, blending: THREE.AdditiveBlending,
@@ -506,12 +500,13 @@ export function buildVehicleModel(vehicle, quality, blobTexture) {
       m.rotation.y = s * -0.06; hw.add(m);
     }
     for (const m of hw.children) m.renderOrder = 2;
-    hw.visible = false;
-    bodyMesh.onBeforeRender = () => { hw.visible = HD.headlights; }; // liga/desliga com o horário (1 frame de atraso, irrelevante)
+    hw.visible = HD.headlights;
+    headlights = hw;
     root.add(hw);
   }
+  LOD = 1;
   const triangles = b.triangles + g.triangles + wb.triangles * 4;
-  return { root, body, wheels, wheelSlots, brake, reverse, shadow, wheelR: M.wheelR, triangles };
+  return { root, body, wheels, wheelSlots, brake, reverse, shadow, headlights, wheelR: M.wheelR, triangles };
 }
 
 // ================================================================ TRÁFEGO (instanciável)
@@ -617,8 +612,8 @@ function personGeo(b, o) {
   b.box(0.44, 0.62, 0.24, shirt, 0, 1.13, 0, 0, 0, 0, paintShirt ? 1 : 0);    // tronco
   b.box(0.40, 0.12, 0.22, o.pants, 0, 0.84, 0);
   b.box(0.1, 0.1, 0.1, sk, 0, 1.48, 0);
-  b.add(new THREE.IcosahedronGeometry(0.13, 0), sk, 0, 1.62, 0.0, 0, 0, 0, 1, 1.12, 1);
-  b.add(new THREE.IcosahedronGeometry(0.135, 0), o.hair, 0, 1.68, -0.02, 0, 0, 0, 1, 0.75, 1.02);
+  b.addOwn(new THREE.IcosahedronGeometry(0.13, 0), sk, 0, 1.62, 0.0, 0, 0, 0, 1, 1.12, 1);
+  b.addOwn(new THREE.IcosahedronGeometry(0.135, 0), o.hair, 0, 1.68, -0.02, 0, 0, 0, 1, 0.75, 1.02);
   if (o.vest) {
     b.box(0.47, 0.50, 0.27, o.vest, 0, 1.17, 0);
     for (const y of [1.04, 1.24]) b.box(0.48, 0.04, 0.28, 0xd8dde2, 0, y, 0);  // faixas refletivas
@@ -738,8 +733,8 @@ TRAFFIC_MODELS.moto = { label: 'Moto (motoboy com baú)', length: 2.05, width: 0
     const rider = new PartBuilder();
     personGeo(rider, { shirt: 0x2b2f36, pants: 0x1f2a3a, skin: 0xb07a55, hair: 0x111111 });
     // sentado: só aproveita tronco/cabeça (desloca e inclina)
-    b.add(rider.build(), null, 0, 0.30, -0.15, 0.18, 0, 0, 1, 0.9, 1);
-    b.add(new THREE.IcosahedronGeometry(0.17, 1), 0xf0f0f0, 0, 1.80, -0.05, 0, 0, 0, 1, 1.05, 1.1); // capacete
+    b.addOwn(rider.build(), null, 0, 0.30, -0.15, 0.18, 0, 0, 1, 0.9, 1);
+    b.addOwn(new THREE.IcosahedronGeometry(0.17, 1), 0xf0f0f0, 0, 1.80, -0.05, 0, 0, 0, 1, 1.05, 1.1); // capacete
     b.box(0.22, 0.06, 0.03, 0x222222, 0, 1.80, 0.12);
     return null;
   } };
@@ -772,7 +767,9 @@ export function buildTrafficModel(kind, lod = 'high') {
   if (wheelSlots.length) bakeWheels(full, wheelSlots, def.wheelR, def.wheelW);
   let geometry = full.build();
   if (LOD > 1) { // HD: normais suavizadas (vinco) + atributo de material PBR
-    geometry = toCreasedNormals(geometry, CREASE);
+    const raw = geometry;
+    geometry = toCreasedNormals(raw, CREASE);
+    raw.dispose();
     applySurface(geometry, { paintClass: 'paint', def: 'plastic' });
   }
   LOD = 1;

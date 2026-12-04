@@ -31,7 +31,11 @@ export class Input {
     this.isPlaying = () => true;  // injetado pelo game
     this._onDown = (e) => this._key(e, true);
     this._onUp = (e) => this._key(e, false);
-    this._onBlur = () => { for (const k in this.keys) this.keys[k] = false; };
+    this._onBlur = () => {
+      for (const k in this.keys) {
+        if (this.keys[k]) { this.keys[k] = false; if (KEYMAP[k]) this._release(KEYMAP[k]); }
+      }
+    };
   }
 
   attach(target = window) {

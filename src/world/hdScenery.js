@@ -24,11 +24,11 @@ export function moundGeometry() {
   return g;
 }
 
-/** Textura do tapete de flores (alpha: pontinhos densos no centro, ralos na borda). */
+/** Textura do tapete de flores (alphaMap: branco sobre preto = densidade suave no canal G). */
 export function makePetalTexture(S = 256) {
   const c = document.createElement('canvas'); c.width = c.height = S;
   const g = c.getContext('2d'), rng = makeRng(91);
-  g.clearRect(0, 0, S, S);
+  g.fillStyle = '#000000'; g.fillRect(0, 0, S, S);
   for (let i = 0; i < 2600; i++) {
     const a = rng() * Math.PI * 2, r = Math.pow(rng(), 0.7) * S * 0.48, x = S / 2 + Math.cos(a) * r, y = S / 2 + Math.sin(a) * r;
     const fall = 1 - r / (S * 0.5);
@@ -53,12 +53,15 @@ export function buildHdScenery(sb, extra, ipes) {
   const nT = Math.round(2600 * (extra.tufts || 0));
   for (let i = 0; i < nT; i++) {
     const x = rx(), z = rz();
-    if (net.clearance(x, z, 6) < 1.4) continue;
+    if (net.clearance(x, z, 6) < 1.6) continue;
     const g = 2 + Math.floor(rng() * 5), base = TUFT_COLS[Math.floor(rng() * TUFT_COLS.length)];
     for (let k = 0; k < g; k++) {
       const s = 0.6 + rng() * 0.8;
-      inst.add('tuft', x + (rng() - 0.5) * 3.4, 0, z + (rng() - 0.5) * 3.4, rng() * 6, 0.45 * s + rng() * 0.3, 0.55 * s + rng() * 0.7, 0.45 * s + rng() * 0.3,
-        rng() < 0.75 ? base : TUFT_COLS[Math.floor(rng() * TUFT_COLS.length)]);
+      const tx = x + (rng() - 0.5) * 3.4, tz = z + (rng() - 0.5) * 3.4;
+      const rot = rng() * 6, sx = 0.45 * s + rng() * 0.3, sy = 0.55 * s + rng() * 0.7, sz = 0.45 * s + rng() * 0.3;
+      const col = rng() < 0.75 ? base : TUFT_COLS[Math.floor(rng() * TUFT_COLS.length)];
+      if (net.clearance(tx, tz, 4) < 0.8) continue;
+      inst.add('tuft', tx, 0, tz, rot, sx, sy, sz, col);
       stats.tufts++;
     }
   }
@@ -70,7 +73,10 @@ export function buildHdScenery(sb, extra, ipes) {
     const col = FLOWER_COLS[Math.floor(rng() * FLOWER_COLS.length)], g = 1 + Math.floor(rng() * 4);
     for (let k = 0; k < g; k++) {
       const s = 0.32 + rng() * 0.25;
-      inst.add('tree_arbusto', x + (rng() - 0.5) * 2.5, 0, z + (rng() - 0.5) * 2.5, rng() * 6, s, s * (0.8 + rng() * 0.4), s, col);
+      const fx = x + (rng() - 0.5) * 2.5, fz = z + (rng() - 0.5) * 2.5;
+      const rot = rng() * 6, sy = s * (0.8 + rng() * 0.4);
+      if (net.clearance(fx, fz, 5) < 1.2 || !sb.free(fx, fz, 0.7)) continue;
+      inst.add('tree_arbusto', fx, 0, fz, rot, s, sy, s, col);
       stats.flowers++;
     }
   }
@@ -87,7 +93,7 @@ export function buildHdScenery(sb, extra, ipes) {
   if (extra.petals && ipes) {
     for (let i = 0; i < ipes.length; i += 4) {
       const x = ipes[i], z = ipes[i + 1], sc = ipes[i + 2], col = ipes[i + 3];
-      if (net.clearance(x, z, 6) < 0.6) continue; // não pinta o asfalto
+      if (net.clearance(x, z, 6) < 2.2) continue; // não invade asfalto/calçada
       const r = (2.6 + rng() * 1.2) * sc;
       inst.add('petal', x + (rng() - 0.5) * 0.8, 0.034, z + (rng() - 0.5) * 0.8, rng() * 6, r * 2, 1, r * 2 * (0.8 + rng() * 0.3), col);
       stats.petals++;

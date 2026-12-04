@@ -85,7 +85,10 @@ export class Overlay {
     if (!document.getElementById('fx-style')) {
       const st = document.createElement('style'); st.id = 'fx-style'; st.textContent = CSS; document.head.appendChild(st);
     }
-    const layer = document.createElement('div'); layer.id = 'fx-layer'; layer.setAttribute('aria-hidden', 'true');
+    const existing = document.getElementById('fx-layer');
+    const layer = existing || document.createElement('div');
+    if (existing) layer.textContent = ''; else layer.id = 'fx-layer';
+    layer.setAttribute('aria-hidden', 'true');
     this.layer = layer;
     const core = document.createElement('div'); core.className = 'fx-core';
     const mk = (cls, parent = core, tag = 'div') => { const e = document.createElement(tag); e.className = cls; parent.appendChild(e); return e; };

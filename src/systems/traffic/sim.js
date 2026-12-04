@@ -1246,6 +1246,7 @@ export class TrafficSim {
             const nvx = vax - j / mA * nx, nvz = vaz - j / mA * nz;
             v.speed = Math.max(0, nvx * sv + nvz * cv) * 0.6;
             ph.speed = ph.vx * sph + ph.vz * cph;
+            this.pvx = ph.vx; this.pvz = ph.vz; this.pSpeed = ph.speed;
             const impactKmh = -vn * 3.6;
             if (v.collCd <= 0 && impactKmh > 3) {
               v.collCd = 1.0;
@@ -1346,12 +1347,14 @@ export class TrafficSim {
           if (p.nmCd <= 0) {
             p.nmCd = 3; p.scaredT = 2.5; p.x += c.nx * (c.depth + 0.35); p.z += c.nz * (c.depth + 0.35);
             ph.vx *= 0.25; ph.vz *= 0.25; ph.speed = ph.vx * sph + ph.vz * cph;
+            this.pvx = ph.vx; this.pvz = ph.vz; this.pSpeed = ph.speed;
             this._emit(EV.COLLISION, { a: 'player', b: 'pedestrian', kind: p.kind, impactKmh: pAbs * 3.6, otherId: p.id, id: p.id, soft: true,
               x: p.x, z: p.z, nx: -c.nx, nz: -c.nz, playerAtFault: true, crosswalkId: p.crosswalkId });
           } else { p.x += c.nx * c.depth; p.z += c.nz * c.depth; }
         } else if (p.state !== 'down' && pAbs > 0.8) {
           p.state = 'down'; p.downT = 6; p.x += c.nx * c.depth; p.z += c.nz * c.depth;
           ph.vx *= 0.88; ph.vz *= 0.88; ph.speed = ph.vx * sph + ph.vz * cph;
+          this.pvx = ph.vx; this.pvz = ph.vz; this.pSpeed = ph.speed;
           this._emit(EV.COLLISION, { a: 'player', b: 'pedestrian', kind: p.kind, impactKmh: pAbs * 3.6, otherId: p.id, id: p.id,
             x: p.x, z: p.z, nx: -c.nx, nz: -c.nz, playerAtFault: true, crosswalkId: p.crosswalkId });
         }
@@ -1554,11 +1557,11 @@ export class TrafficSim {
     return true;
   }
 
-  _spawnPedAt(cid) {
+  _spawnPedAt(cid, forceFrom = 0) {
     const p = this._freePed(); if (!p) return null;
     const rng = this.rng, cw = this.net.crosswalks[cid];
     p.active = true; p.id = this.nextPedId++; p.kind = 'pedestre'; p.state = 'waiting'; p.crosswalkId = cid;
-    p.from = rng() < 0.5 ? 1 : -1; p.runner = rng() < 0.16; p.speed = p.runner ? 3.0 + rng() * 0.6 : 1.15 + rng() * 0.35;
+    p.from = forceFrom || (rng() < 0.5 ? 1 : -1); p.runner = rng() < 0.16; p.speed = p.runner ? 3.0 + rng() * 0.6 : 1.15 + rng() * 0.35;
     p.jit = (rng() - 0.5) * 2.2; p.waitT = 0; p.signaling = false; p.approach = true; p.hurry = false; p.downT = 0; p.awayT = 0;
     p.color = (rng() * 7) | 0; p.variant = rng() < 0.3 ? 1 : 0; p.phase = rng() * 6;
     const fx = Math.sin(cw.heading), fz = Math.cos(cw.heading);
@@ -2072,11 +2075,10 @@ export class TrafficSim {
       if (initial) rate = 0.12;
       if (rng() < rate) {
         const p0 = this._spawnPedAt(i); this.cwCount[i]++; if (--free <= 2) return;
-        // pequeno grupo: acompanhantes do mesmo lado
+        // pequeno grupo: acompanhantes do mesmo lado (nascem na mesma calçada, sem atravessar fora da faixa)
         const extra = rng() < TUNING.pedGroup[1] ? 2 : rng() < TUNING.pedGroup[0] ? 1 : 0;
         for (let k = 0; k < extra && p0 && free > 2; k++) {
-          const q = this._spawnPedAt(i); if (!q) break;
-          if (q.from !== p0.from) { q.from = p0.from; const cx = p0.from > 0 ? this.cwAx[i] : this.cwBx[i], cz = p0.from > 0 ? this.cwAz[i] : this.cwBz[i], fx = Math.sin(cw.heading), fz = Math.cos(cw.heading); q.tx = cx + fx * q.jit; q.tz = cz + fz * q.jit; q.heading = Math.atan2(q.tx - q.x, q.tz - q.z); }
+          const q = this._spawnPedAt(i, p0.from); if (!q) break;
           this.cwCount[i]++; free--;
         }
       }

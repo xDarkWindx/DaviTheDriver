@@ -6,6 +6,7 @@ import { EV } from '../core/events.js';
 import { makeOBB, makeContact, collide } from '../core/collision.js';
 import { stepVehicle, createVehicleState, defaultMods } from './physics.js';
 import { buildVehicleModel } from './vehicleModels.js';
+import { HD } from '../render/hdMaterials.js';
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1);
 const _e = new THREE.Euler();
@@ -24,6 +25,7 @@ export class Player {
     this.prev = { x: 0, z: 0, heading: 0 };
     this._contact = makeContact(); this._near = []; this._info = {}; this._lane = {};
     this._hitCooldown = 0; this._wheelSpin = 0; this._roll = 0; this._pitch = 0;
+    this._layerY = 0; this._y = 0;
     this.time = 0;
     this.frozen = false;             // true = não simula (ex.: após chegada)
   }
@@ -53,7 +55,9 @@ export class Player {
     Object.assign(this.mods, defaultMods());
     this.frozen = false; this._hitCooldown = 0; this.time = 0;
     this.state.player.collisions = 0;
-    this._sync();
+    const info = this.net.roadInfoAt(p.x, p.z, this._info);
+    this._sync(info);
+    this._y = this._layerY;
     this.frame(1);
   }
 
@@ -124,6 +128,9 @@ export class Player {
       sp.roadName = info.onRoad || info.segDist < 25 ? (lane && lane.dist < 8 ? lane.lane.name : info.name) || info.name : '';
       sp.speedLimitKmh = lane && lane.dist < 8 ? lane.lane.limitKmh : info.onRoad ? info.limitKmh : 0;
       sp.inJunction = info.inJunction;
+      // camada visual da via (viadutos/Eixo): prioriza a faixa no sentido do carro para distinguir passagem por cima vs por baixo
+      const layer = sp.laneId >= 0 ? (lane.lane.layer || 0) : info.onRoad ? (info.layer || 0) : 0;
+      this._layerY = layer * 0.09;
     }
   }
 
@@ -135,7 +142,8 @@ export class Player {
     let dh = p.heading - pv.heading;
     if (dh > Math.PI) dh -= Math.PI * 2; else if (dh < -Math.PI) dh += Math.PI * 2;
     const h = pv.heading + dh * alpha;
-    m.root.position.set(x, 0, z);
+    this._y += (this._layerY - this._y) * (realDt > 0 ? Math.min(1, realDt * 18) : 1);
+    m.root.position.set(x, this._y, z);
     m.root.rotation.y = h;
     // rolagem/arfagem visuais
     const v = this.vehicle;
@@ -146,6 +154,8 @@ export class Player {
     m.body.rotation.z = this._roll; m.body.rotation.x = this._pitch;
     m.body.position.y = 0;
     m.brake.visible = p.braking || (this.state.player.brake > 0 && p.speed > 0.3);
+    if (m.reverse) m.reverse.visible = p.reversing || p.speed < -0.25;
+    if (m.headlights) m.headlights.visible = HD.headlights;
     // rodas
     this._wheelSpin += (p.speed * realDt) / m.wheelR;
     const steerAng = p.steer * 0.5;

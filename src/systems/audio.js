@@ -461,7 +461,7 @@ export default {
     on(EV.PASSENGER_SAY, guard((p) => sayAs(ctx.state.mood.passenger.who, p)));
     if (EV.SAY) on(EV.SAY, guard((p) => sayAs(p && p.who ? p.who : ctx.state.mood.passenger.who, p)));
     on(EV.ARRIVED, guard(() => jingleWin()));
-    on(EV.TRIP_FINISH, guard((p) => { stopHorn(); if (p && p.reason === 'bateu') jingleSad(); }));
+    on(EV.TRIP_FINISH, guard((p) => { stopHorn(); if (p && (p.reason === 'bateu' || p.reason === 'tomouOCarro')) jingleSad(); }));
     on(EV.STATE_CHANGE, guard((p) => { if (p.to !== MODE.PLAYING) stopHorn(); applySettings(true); }));
     on(SETTINGS_EV, () => applySettings(false));
   },

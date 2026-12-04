@@ -28,8 +28,9 @@ export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 export function fmtTime(t) {
   if (!(t >= 0)) t = 0;
-  const m = Math.floor(t / 60), s = t - m * 60;
-  return `${m}:${s < 10 ? '0' : ''}${s.toFixed(1)}`;
+  const tenths = Math.round(t * 10);
+  const m = Math.floor(tenths / 600), sec = (tenths % 600) / 10;
+  return `${m}:${sec < 10 ? '0' : ''}${sec.toFixed(1)}`;
 }
 
 export function fmtInt(n) {
@@ -50,7 +51,7 @@ export function fmtMult(m) {
 
 export function fmtDist(m) {
   m = Math.max(0, m || 0);
-  return m >= 1000 ? (m / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(m / 10) * 10 + ' m';
+  return m >= 1000 ? (m / 1000).toFixed(1).replace('.', ',') + '\u00A0km' : Math.round(m / 10) * 10 + '\u00A0m';
 }
 
 /** Escolha determinística (mesma batida = mesmo texto) a partir de uma semente numérica. */

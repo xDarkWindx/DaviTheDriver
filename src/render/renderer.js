@@ -9,13 +9,13 @@ import { setupHD, snapToLightTexel } from './hd.js';
 // Paletas por período do dia. fx.js pode ler/alterar via ctx.view.setTimeOfDay / ctx.view.lights.
 export const TIME_OF_DAY = {
   manha: {
-    sky: 0x9cc8ec, hemiSky: 0xdfeeff, hemiGround: 0xb59a6a, hemiIntensity: 1.45,
-    sun: 0xfff3dc, sunIntensity: 1.9, sunDir: [0.55, 1.0, 0.45],
+    sky: 0x9cc8ec, hemiSky: 0xdfeeff, hemiGround: 0xb59a6a, hemiIntensity: 0.95,
+    sun: 0xfff3dc, sunIntensity: 2.05, sunDir: [0.55, 1.0, 0.45],
     groundTint: 0xffffff,
   },
   tarde: {
-    sky: 0xf2a066, hemiSky: 0xffe2c4, hemiGround: 0x9a6a58, hemiIntensity: 1.5,
-    sun: 0xffb070, sunIntensity: 2.0, sunDir: [-0.9, 0.6, 0.25],
+    sky: 0xf2a066, hemiSky: 0xffe2c4, hemiGround: 0x9a6a58, hemiIntensity: 0.92,
+    sun: 0xffb070, sunIntensity: 2.15, sunDir: [-0.9, 0.6, 0.25],
     groundTint: 0xffe6cc,
   },
 };
@@ -48,7 +48,7 @@ export function createView(container, quality) {
     const sc = sun.shadow.camera;
     sc.left = -range; sc.right = range; sc.top = range; sc.bottom = -range; sc.near = 10; sc.far = 420;
     sc.updateProjectionMatrix();
-    sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
+    sun.shadow.bias = -0.00025; sun.shadow.normalBias = 0.03;
   }
   const sunDir = new THREE.Vector3(0.5, 1, 0.4).normalize();
 
@@ -136,8 +136,9 @@ export function createView(container, quality) {
     cam.getWorldDirection(_dir);
     const t = _dir.y < -1e-3 ? -cam.position.y / _dir.y : 0;
     _focus.copy(cam.position).addScaledVector(_dir, t);
-    // estabiliza (encaixa no texel) para a sombra não "tremer"
-    _focus.x = Math.round(_focus.x / texel) * texel; _focus.z = Math.round(_focus.z / texel) * texel; _focus.y = 0;
+    // estabiliza no espaço da luz (encaixa no texel) para a sombra não "tremer"
+    _focus.y = 0;
+    snapToLightTexel(_focus, sunDir, texel);
     sun.target.position.copy(_focus);
     sun.position.copy(_focus).addScaledVector(sunDir, 200);
     sun.updateMatrixWorld(); sun.target.updateMatrixWorld();

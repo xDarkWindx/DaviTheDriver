@@ -47,9 +47,9 @@ export function addOcclusionCut(mat, key) {
   }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOccW;\nuniform vec3 uFocus; uniform vec3 uCamDir; uniform float uRadius; uniform float uOn;')
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-  if ( uOn > 0.5 ) {
+  if ( uOn > 0.5 && vOccW.y > 2.2 ) {
     vec3 od = vOccW - uFocus; float along = dot( od, uCamDir );
-    if ( along > 1.0 ) {
+    if ( along > 1.5 ) {
       float rr = length( od - uCamDir * along );
       float k = 1.0 - smoothstep( uRadius * 0.55, uRadius, rr );
       vec2 pp = mod( floor( gl_FragCoord.xy ), 2.0 );
@@ -92,7 +92,7 @@ export function makeFacadeMaterial(texture, tileW = 6.4, tileH = 3) {
   {
     vec3 isc = vec3( length( instanceMatrix[ 0 ].xyz ), length( instanceMatrix[ 1 ].xyz ), length( instanceMatrix[ 2 ].xyz ) );
     vec2 fuv;
-    if ( abs( normal.y ) > 0.5 ) fuv = vec2( 0.02 * ${tileW.toFixed(3)}, 0.02 * ${tileH.toFixed(3)} );
+    if ( abs( normal.y ) > 0.5 ) fuv = vec2( 0.02 * ${tileW.toFixed(3)}, 0.98 * ${tileH.toFixed(3)} );
     else if ( abs( normal.x ) > 0.5 ) fuv = vec2( ( position.z + 0.5 ) * isc.z, position.y * isc.y );
     else fuv = vec2( ( position.x + 0.5 ) * isc.x, position.y * isc.y );
     vMapUv = fuv / vec2( ${tileW.toFixed(3)}, ${tileH.toFixed(3)} );

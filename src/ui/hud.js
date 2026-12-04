@@ -284,8 +284,10 @@ export class Hud {
     const dkey = dq + '|' + tr.destLabel;
     if (this._q.dist !== dkey) {
       this._q.dist = dkey;
-      const where = tr.to === 'stj' && tr.destLabel ? tr.destLabel.replace(/^STJ\s*—\s*/, 'STJ · ') : 'destino';
-      setText(this.dest, where + ' ' + fmtDist(dl));
+      const where = tr.to === 'stj' && tr.destLabel
+        ? tr.destLabel.replace(/^STJ\s*—\s*/, 'STJ · ').replace(/Estacionamento\b/i, 'Est.')
+        : 'destino';
+      setText(this.dest, where + ' · ' + fmtDist(dl));
     }
     // ações com cooldown
     const acts = st.actions;

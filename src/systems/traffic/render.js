@@ -175,9 +175,9 @@ export class TrafficRenderer {
       uv.push(0, 0, 1, 0, 1, 1, 0, 1);
       idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
     }
-    // letreiro grande no TETO (o que a câmera isométrica vê): "STJ" ao longo do ônibus
-    { const b = pos.length / 3, RY = 3.22, RL = 4.2, RW = 1.05;
-      pos.push(-RW, RY, -RL, -RW, RY, RL, RW, RY, RL, RW, RY, -RL);
+    // letreiro grande no TETO (o que a câmera isométrica vê): "STJ" ao longo do ônibus (à frente do ar-condicionado em z=-3.5)
+    { const b = pos.length / 3, RY = 3.20, Z0 = -2.6, Z1 = 4.6, RW = 1.05;
+      pos.push(-RW, RY, Z0, -RW, RY, Z1, RW, RY, Z1, RW, RY, Z0);
       uv.push(0, 0, 1, 0, 1, 1, 0, 1);
       idx.push(b, b + 1, b + 2, b, b + 2, b + 3); }
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -298,22 +298,25 @@ export class TrafficRenderer {
       if (!p.active) continue;
       const vi = p.variant ? 1 : 0, mesh = this.pedMesh[vi], n = this.pedCount[vi]++;
       const x = p.px + (p.x - p.px) * alpha, z = p.pz + (p.z - p.pz) * alpha, h = lerpAng(p.ph, p.heading, alpha);
+      const cw = net && p.crosswalkId >= 0 ? net.crosswalks[p.crosswalkId] : null;
+      const seg = cw ? net.getSegment(cw.segId) : null;
+      const py = seg ? (seg.layer || 0) * 0.09 : (p.crosswalkId === -1 && p.w && p.w.lane ? (p.w.lane.layer || 0) * 0.09 : 0);
       const moving = p.state === 'crossing' || p.state === 'walking' || (p.state === 'waiting' && p.approach);
       if (p.state === 'down') {
-        this._setE(mesh, n, x, 0.18, z, -Math.PI / 2, h, 0);
+        this._setE(mesh, n, x, py + 0.18, z, -Math.PI / 2, h, 0);
       } else if (p.kind === 'ciclista') {
-        this._setE(mesh, n, x, 0.42, z, 0.28, h, 0, 1, 0.82, 1);
-        const b = nb++; this._set(this.bikeMesh, b, x, 0, z, h); this.bikeMesh.setColorAt(b, this.shirts[(p.color + 2) % this.shirts.length]);
+        this._setE(mesh, n, x, py + 0.42, z, 0.28, h, 0, 1, 0.82, 1);
+        const b = nb++; this._set(this.bikeMesh, b, x, py, z, h); this.bikeMesh.setColorAt(b, this.shirts[(p.color + 2) % this.shirts.length]);
       } else {
         const bob = moving ? Math.abs(Math.sin(p.phase)) * (p.kind === 'corredor' || p.runner ? 0.09 : 0.04) : 0;
         const lean = p.kind === 'corredor' || (p.runner && p.state === 'crossing') ? 0.18 : 0;
-        this._setE(mesh, n, x, bob, z, lean, h, moving ? Math.sin(p.phase) * 0.05 : 0);
+        this._setE(mesh, n, x, py + bob, z, lean, h, moving ? Math.sin(p.phase) * 0.05 : 0);
       }
       mesh.setColorAt(n, this.shirts[p.color % this.shirts.length]);
-      if (!live || this.contact) this._blob(x, 0.1, z, h, live ? 0.6 : 0.8, p.kind === 'ciclista' ? 1.6 : live ? 0.6 : 0.8);
+      if (!live || this.contact) this._blob(x, py + 0.1, z, h, live ? 0.6 : 0.8, p.kind === 'ciclista' ? 1.6 : live ? 0.6 : 0.8);
       if (p.signaling || p.scaredT > 0) { // braço levantado (pedindo passagem, ou reclamando do susto) (mão) pedindo passagem
         const sh = Math.sin(h), ch = Math.cos(h);
-        this._lamp(x - ch * 0.3, 1.78, z + sh * 0.3, h, 0, 0, 0.1, 0.42, 0.1, C.hand);
+        this._lamp(x - ch * 0.3, py + 1.78, z + sh * 0.3, h, 0, 0, 0.1, 0.42, 0.1, C.hand);
       }
     }
     this._finish(this.pedMesh[0], this.pedCount[0]); this._finish(this.pedMesh[1], this.pedCount[1]); this._finish(this.bikeMesh, nb);

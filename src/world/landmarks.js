@@ -42,9 +42,11 @@ function torreTV(b) {
 function estadio(b) {
   // anel oval de colunas brancas + cobertura + gramado
   const rx = 78, rz = 62, N = 88;
-  b.add(new THREE.CylinderGeometry(1, 1, 1, b.seg(40)), 0x5fa046, 0, 0.3, 0, 0, 0, 0, rx - 14, 0.6, rz - 14); // campo
-  b.add(new THREE.CylinderGeometry(1, 1, 1, b.seg(40)), 0x9c9a94, 0, 6, 0, 0, 0, 0, rx - 4, 12, rz - 4);      // arquibancada (miolo)
-  b.add(new THREE.CylinderGeometry(1, 1, 1, b.seg(40)), 0x5fa046, 0, 12.2, 0, 0, 0, 0, rx - 24, 0.4, rz - 24);
+  const cg = new THREE.CylinderGeometry(1, 1, 1, b.seg(40));
+  b.add(cg, 0x5fa046, 0, 0.3, 0, 0, 0, 0, rx - 14, 0.6, rz - 14); // campo
+  b.add(cg, 0x9c9a94, 0, 6, 0, 0, 0, 0, rx - 4, 12, rz - 4);      // arquibancada (miolo)
+  b.add(cg, 0x5fa046, 0, 12.2, 0, 0, 0, 0, rx - 24, 0.4, rz - 24);
+  cg.dispose();
   for (let i = 0; i < N; i++) {
     const a = (i / N) * Math.PI * 2;
     b.box(1.6, 24, 1.6, WHITE, Math.cos(a) * rx, 12, Math.sin(a) * rz);
@@ -147,11 +149,11 @@ function stj(b) {
   b.box(58, 6, 8, 0xd9d4c8, -42, 3, -2); b.box(58.4, 0.6, 8.4, 0x55524c, -42, 6.2, -2);
   b.box(54, 6, 8, 0xd9d4c8, 22, 3, 0);  b.box(54.4, 0.6, 8.4, 0x55524c, 22, 6.2, 0);
   // prédio branco anguloso ao sul (três alas em "V" + bloco de vidro a oeste)
-  b.box(64, 13, 13, WHITE, -24, 6.5, 11, 0, 0.18, 0);
-  b.box(60, 13, 13, WHITE, 30, 6.5, 11, 0, -0.22, 0);
+  b.box(64, 13, 13, WHITE, -24, 6.5, 11, 0.18, 0, 0);
+  b.box(60, 13, 13, WHITE, 30, 6.5, 11, -0.22, 0, 0);
   b.box(22, 13, 24, WHITE, 2, 6.5, 6);
-  b.box(64.4, 2, 13.4, GLASS, -24, 9.5, 11, 0, 0.18, 0);
-  b.box(60.4, 2, 13.4, GLASS, 30, 9.5, 11, 0, -0.22, 0);
+  b.box(64.4, 2, 13.4, GLASS, -24, 9.5, 11, 0.18, 0, 0);
+  b.box(60.4, 2, 13.4, GLASS, 30, 9.5, 11, -0.22, 0, 0);
   b.box(24, 16, 16, 0xdedad0, -74, 8, 9);                                      // bloco de vidro (canto sudoeste)
   for (let y = 2.5; y < 16; y += 3.2) b.box(24.2, 1.4, 16.2, GLASS, -74, y, 9);
   // cúpula do auditório (leste)
@@ -188,7 +190,8 @@ function memorialJK(b) {
 
 function catedralMilitar(b) {
   // Catedral Militar Rainha da Paz: "tenda" branca triangular
-  b.add(new THREE.CylinderGeometry(0, 16, 20, 3, 1), WHITE, 0, 10, 0, 0, Math.PI / 6, 0);
+  const tent = new THREE.CylinderGeometry(0, 16, 20, 3, 1);
+  b.add(tent, WHITE, 0, 10, 0, 0, Math.PI / 6, 0); tent.dispose();
   b.box(2, 8, 2, CONCRETE, 18, 4, 8);
   b.box(0.4, 4, 0.4, 0xc9a85a, 0, 22, 0); b.box(2, 0.4, 0.4, 0xc9a85a, 0, 23, 0);
 }

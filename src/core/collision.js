@@ -77,7 +77,11 @@ export function circleVsCircle(ax, az, ar, bx, bz, br, out) {
   const dx = ax - bx, dz = az - bz, rr = ar + br;
   const d2 = dx * dx + dz * dz;
   if (d2 >= rr * rr) return false;
-  const d = Math.sqrt(d2) || 1e-6;
+  if (d2 < 1e-12) {
+    out.nx = 1; out.nz = 0; out.depth = rr; out.hit = true;
+    return true;
+  }
+  const d = Math.sqrt(d2);
   out.nx = dx / d; out.nz = dz / d; out.depth = rr - d; out.hit = true;
   return true;
 }
@@ -106,7 +110,7 @@ export class StaticColliders {
     this.all = [];
     this._stamp = 0;
   }
-  _key(ix, iz) { return ix * 73856093 ^ iz * 19349663; }
+  _key(ix, iz) { return (ix + 32768) * 65536 + (iz + 32768); }
   add(c) {
     c._stamp = 0;
     this.all.push(c);

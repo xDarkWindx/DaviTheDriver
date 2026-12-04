@@ -358,11 +358,15 @@ export function makeHeadlightTexture(S = 128) {
   return t;
 }
 
-/** Textura radial suave (sombra "blob"): branco = sombra (usar como alphaMap) */
+/** Textura radial suave (sombra "blob"): branco = sombra, preto = transparente (usar como alphaMap: canal G). */
 export function makeBlobTexture(S = 64) {
   const c = canvas(S, S), g = c.getContext('2d');
+  g.fillStyle = '#000000';
+  g.fillRect(0, 0, S, S);
   const gr = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
-  gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.55, 'rgba(0,0,0,0.8)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.78)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = gr; g.fillRect(0, 0, S, S);
-  return new THREE.CanvasTexture(c);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.NoColorSpace;
+  return t;
 }

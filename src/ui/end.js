@@ -29,7 +29,7 @@ export function buildEndModel(ctx, f, lastCol, rec) {
     let repair = typeof c.repairCost === 'number' ? c.repairCost : null;
     if (repair == null && tr.mode === 'perigo') repair = Math.round((3200 + impact * 610) / 10) * 10;
     const sn = c.sinistroNo != null ? c.sinistroNo : drawSinistro();
-    crash = { sinistroNo: sn, withWhat, excuse, repairCost: repair, impact, witness: pick(BO_WITNESSES, seed + 1), kind };
+    crash = { sinistroNo: sn, withWhat, excuse, repairCost: repair, repairItems: Array.isArray(c.repairItems) ? c.repairItems : null, impact, witness: pick(BO_WITNESSES, seed + 1), kind };
   }
   const grade = res && res.grade ? String(res.grade).toUpperCase().slice(0, 1) : fallbackGrade(fines.length);
   return {
@@ -160,12 +160,18 @@ function renderCrash(card, m) {
     const q = el('div', 'bo-quote-box', b);
     el('div', 'bo-version-h', q, perigo ? 'ORÇAMENTO DO CONSERTO — C4 CACTUS THP' : 'ORÇAMENTO DO CONSERTO');
     const total = c.repairCost != null ? c.repairCost : 0;
-    let used = 0;
-    REPAIR_ITEMS.forEach(([name, share], i) => {
-      const val = i === REPAIR_ITEMS.length - 1 ? total - used : Math.round(total * share / 10) * 10;
-      used += val;
-      const r = el('div', 'fine-line', q); el('span', 'fine-name', r, name); el('span', 'fine-val', r, fmtMoney(val));
-    });
+    if (c.repairItems && c.repairItems.length) {
+      for (const [name, val] of c.repairItems) {
+        const r = el('div', 'fine-line', q); el('span', 'fine-name', r, name); el('span', 'fine-val', r, val === 0 ? 'incluso' : fmtMoney(val));
+      }
+    } else {
+      let used = 0;
+      REPAIR_ITEMS.forEach(([name, share], i) => {
+        const val = i === REPAIR_ITEMS.length - 1 ? total - used : Math.round(total * share / 10) * 10;
+        used += val;
+        const r = el('div', 'fine-line', q); el('span', 'fine-name', r, name); el('span', 'fine-val', r, fmtMoney(val));
+      });
+    }
     const t = el('div', 'bo-total', q); el('b', '', t, 'TOTAL'); el('b', '', t, fmtMoney(total));
     el('div', 'bo-note', q, perigo ? 'Pagamento: à vista, pelo ' + PEOPLE.dono.name + '.' : '');
   }
